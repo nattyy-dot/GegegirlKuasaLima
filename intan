@@ -1,0 +1,278 @@
+import javafx.application.Application;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Scene;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.ProgressBar;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.text.Font;
+import javafx.stage.Stage;
+
+public class HydrationApp extends Application {
+
+    private int waterAmount = 650;
+    private final int dailyGoal = 2000;
+
+    private Label amountLabel;
+    private Label percentageLabel;
+    private ProgressBar progressBar;
+    private Label bottleLevelLabel;
+    private Label flavourLabel;
+    private Label temperatureLabel;
+
+    @Override
+    public void start(Stage stage) {
+        BorderPane root = new BorderPane();
+        root.setPadding(new Insets(25));
+        root.setStyle("-fx-background-color: #F3F8F7;");
+
+        // Top heading
+        Label title = new Label("AquaTrack");
+        title.setFont(Font.font("Arial", 30));
+        title.setStyle("-fx-font-weight: bold; -fx-text-fill: #164E63;");
+
+        Label subtitle = new Label("A little water, a better day.");
+        subtitle.setStyle("-fx-text-fill: #64818A; -fx-font-size: 14px;");
+
+        VBox heading = new VBox(5, title, subtitle);
+        HBox top = new HBox(heading);
+        top.setAlignment(Pos.CENTER_LEFT);
+        top.setPadding(new Insets(0, 0, 20, 0));
+        root.setTop(top);
+
+        // Main content
+        VBox leftPanel = createBottlePanel();
+        VBox rightPanel = createRightPanel();
+
+        HBox content = new HBox(20, leftPanel, rightPanel);
+        HBox.setHgrow(leftPanel, Priority.ALWAYS);
+        HBox.setHgrow(rightPanel, Priority.ALWAYS);
+        root.setCenter(content);
+
+        Label footer = new Label("Stay hydrated • Your daily progress at a glance");
+        footer.setStyle("-fx-text-fill: #82979B; -fx-font-size: 12px;");
+        footer.setPadding(new Insets(18, 0, 0, 0));
+        root.setBottom(footer);
+
+        Scene scene = new Scene(root, 1000, 700);
+        stage.setTitle("AquaTrack - Hydration Dashboard");
+        stage.setMinWidth(850);
+        stage.setMinHeight(620);
+        stage.setScene(scene);
+        stage.show();
+
+        updateProgress();
+    }
+
+    private VBox createBottlePanel() {
+        VBox panel = new VBox(18);
+        panel.setPadding(new Insets(25));
+        panel.setAlignment(Pos.TOP_CENTER);
+        panel.setStyle(cardStyle());
+
+        Label heading = new Label("Today's hydration");
+        heading.setFont(Font.font("Arial", 21));
+        heading.setStyle("-fx-font-weight: bold; -fx-text-fill: #164E63;");
+
+        amountLabel = new Label();
+        amountLabel.setFont(Font.font("Arial", 34));
+        amountLabel.setStyle("-fx-font-weight: bold; -fx-text-fill: #0891B2;");
+
+        percentageLabel = new Label();
+        percentageLabel.setStyle("-fx-text-fill: #64818A; -fx-font-size: 14px;");
+
+        progressBar = new ProgressBar(0);
+        progressBar.setPrefWidth(320);
+        progressBar.setPrefHeight(18);
+        progressBar.setStyle("-fx-accent: #06B6D4;");
+
+        // Simple bottle illustration made from JavaFX labels and a progress bar
+        VBox bottle = new VBox(10);
+        bottle.setAlignment(Pos.CENTER);
+        bottle.setPadding(new Insets(18));
+        bottle.setPrefSize(180, 220);
+        bottle.setMaxWidth(180);
+        bottle.setStyle("-fx-background-color: #E0F2FE; -fx-background-radius: 28; "
+                + "-fx-border-color: #67C7DD; -fx-border-width: 3; -fx-border-radius: 28;");
+
+        Label bottleIcon = new Label("♒");
+        bottleIcon.setFont(Font.font("Arial", 52));
+        bottleIcon.setTextFill(Color.web("#0891B2"));
+
+        bottleLevelLabel = new Label();
+        bottleLevelLabel.setFont(Font.font("Arial", 16));
+        bottleLevelLabel.setStyle("-fx-font-weight: bold; -fx-text-fill: #075985;");
+
+        bottle.getChildren().addAll(bottleIcon, bottleLevelLabel);
+
+        Button addWaterButton = new Button("+ Add 250 ml");
+        addWaterButton.setStyle(primaryButtonStyle());
+        addWaterButton.setOnAction(e -> {
+            waterAmount += 250;
+            updateProgress();
+        });
+
+        Button resetButton = new Button("Reset today's amount");
+        resetButton.setStyle(secondaryButtonStyle());
+        resetButton.setOnAction(e -> {
+            waterAmount = 0;
+            updateProgress();
+        });
+
+        panel.getChildren().addAll(heading, amountLabel, percentageLabel,
+                progressBar, bottle, addWaterButton, resetButton);
+        return panel;
+    }
+
+    private VBox createRightPanel() {
+        VBox panel = new VBox(16);
+        panel.setPadding(new Insets(5, 0, 0, 0));
+
+        // Reminder card
+        VBox reminderCard = new VBox(10);
+        reminderCard.setPadding(new Insets(20));
+        reminderCard.setStyle(cardStyle());
+
+        Label reminderTitle = sectionTitle("Reminder schedule");
+        Label reminderText = new Label("Keep track of your water intake during the day.");
+        reminderText.setStyle("-fx-text-fill: #64818A;");
+
+        GridPane reminderGrid = new GridPane();
+        reminderGrid.setHgap(12);
+        reminderGrid.setVgap(10);
+        addReminder(reminderGrid, 0, "1:00 PM", "Check your bottle level");
+        addReminder(reminderGrid, 1, "6:00 PM", "Review your water intake");
+        addReminder(reminderGrid, 2, "11:00 PM", "Daily hydration summary");
+
+        reminderCard.getChildren().addAll(reminderTitle, reminderText, reminderGrid);
+
+        // Flavour card
+        VBox flavourCard = new VBox(12);
+        flavourCard.setPadding(new Insets(20));
+        flavourCard.setStyle(cardStyle());
+
+        Label flavourTitle = sectionTitle("Choose your flavour");
+        flavourLabel = new Label("Current choice: Plain water");
+        flavourLabel.setStyle("-fx-text-fill: #64818A;");
+
+        HBox flavourButtons = new HBox(10);
+        Button lemonButton = smallButton("Lemon");
+        Button mintButton = smallButton("Mint");
+        Button berryButton = smallButton("Berry");
+
+        lemonButton.setOnAction(e -> setFlavour("Lemon"));
+        mintButton.setOnAction(e -> setFlavour("Mint"));
+        berryButton.setOnAction(e -> setFlavour("Berry"));
+        flavourButtons.getChildren().addAll(lemonButton, mintButton, berryButton);
+
+        flavourCard.getChildren().addAll(flavourTitle, flavourLabel, flavourButtons);
+
+        // Temperature card
+        VBox weatherCard = new VBox(10);
+        weatherCard.setPadding(new Insets(20));
+        weatherCard.setStyle(cardStyle());
+
+        Label weatherTitle = sectionTitle("Temperature");
+        temperatureLabel = new Label("Campus: 29°C");
+        temperatureLabel.setStyle("-fx-font-size: 16px; -fx-text-fill: #164E63;");
+
+        Button changeLocationButton = smallButton("View another location");
+        changeLocationButton.setOnAction(e -> {
+            if (temperatureLabel.getText().startsWith("Campus")) {
+                temperatureLabel.setText("Home: 27°C");
+            } else {
+                temperatureLabel.setText("Campus: 29°C");
+            }
+        });
+
+        weatherCard.getChildren().addAll(weatherTitle, temperatureLabel, changeLocationButton);
+
+        // Report card
+        VBox reportCard = new VBox(10);
+        reportCard.setPadding(new Insets(20));
+        reportCard.setStyle(cardStyle());
+
+        Label reportTitle = sectionTitle("Daily report");
+        Label reportText = new Label("Check your total water consumption for today.");
+        reportText.setStyle("-fx-text-fill: #64818A;");
+
+        Button reportButton = new Button("View daily report");
+        reportButton.setStyle(primaryButtonStyle());
+        reportButton.setOnAction(e -> showReport());
+
+        reportCard.getChildren().addAll(reportTitle, reportText, reportButton);
+
+        panel.getChildren().addAll(reminderCard, flavourCard, weatherCard, reportCard);
+        return panel;
+    }
+
+    private void addReminder(GridPane grid, int row, String time, String description) {
+        Label timeLabel = new Label(time);
+        timeLabel.setStyle("-fx-font-weight: bold; -fx-text-fill: #0E7490;");
+        Label descriptionLabel = new Label(description);
+        descriptionLabel.setStyle("-fx-text-fill: #48666F;");
+        grid.add(timeLabel, 0, row);
+        grid.add(descriptionLabel, 1, row);
+    }
+
+    private Label sectionTitle(String text) {
+        Label label = new Label(text);
+        label.setFont(Font.font("Arial", 17));
+        label.setStyle("-fx-font-weight: bold; -fx-text-fill: #164E63;");
+        return label;
+    }
+
+    private Button smallButton(String text) {
+        Button button = new Button(text);
+        button.setStyle(secondaryButtonStyle());
+        return button;
+    }
+
+    private void setFlavour(String flavour) {
+        flavourLabel.setText("Current choice: " + flavour);
+    }
+
+    private void updateProgress() {
+        double progress = Math.min((double) waterAmount / dailyGoal, 1.0);
+        amountLabel.setText(waterAmount + " ml");
+        percentageLabel.setText(Math.round(progress * 100) + "% of your " + dailyGoal + " ml daily goal");
+        progressBar.setProgress(progress);
+        bottleLevelLabel.setText(waterAmount + " ml consumed");
+    }
+
+    private void showReport() {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("Daily hydration report");
+        alert.setHeaderText("Your progress today");
+        alert.setContentText("Water consumed: " + waterAmount + " ml\n"
+                + "Daily goal: " + dailyGoal + " ml\n"
+                + "Remaining: " + Math.max(dailyGoal - waterAmount, 0) + " ml");
+        alert.showAndWait();
+    }
+
+    private String cardStyle() {
+        return "-fx-background-color: white; -fx-background-radius: 18; "
+                + "-fx-border-color: #E1ECEC; -fx-border-radius: 18;";
+    }
+
+    private String primaryButtonStyle() {
+        return "-fx-background-color: #0891B2; -fx-text-fill: white; "
+                + "-fx-font-weight: bold; -fx-background-radius: 10; -fx-padding: 10 18;";
+    }
+
+    private String secondaryButtonStyle() {
+        return "-fx-background-color: #E0F2FE; -fx-text-fill: #075985; "
+                + "-fx-background-radius: 10; -fx-padding: 9 14;";
+    }
+
+    public static void main(String[] args) {
+        launch(args);
+    }
+}
